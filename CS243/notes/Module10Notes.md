@@ -425,3 +425,54 @@ R1 and PC1 remove the correct entry for each other's MAC address and replace it 
 
 ## 10.5.8 Address Spoofing Attack
 
+## 10.5.8 Address Spoofing Attack
+
+IP addresses and MAC addresses can be spoofed for a variety of reasons. IP address spoofing is when a threat actor hijacks a valid IP address of another device on the subnet, or uses a random IP address. IP address spoofing is difficult to mitigate, especially when it is used inside a subnet in which the IP belongs.
+
+MAC address spoofing attacks occur when the threat actors alter the MAC address of their host to match another known MAC address of a target host. The attacking host then sends a frame throughout the network with the newly-configured MAC address. When the switch receives the frame, it examines the source MAC address. The switch overwrites the current MAC table entry and assigns the MAC address to the new port, as shown in the figure. It then inadvertently forwards frames destined for the target host to the attacking host.
+
+![AddressSpoofingAttack](imgs/AddressSpoofingAttack.png)
+
+When the target host sends traffic, the switch will correct the error, realigning the MAC address to the original port. To stop the switch from returning the port assignment to its correct state, the threat actor can create a program or script that will constantly send frames to the switch so that the switch maintains the incorrect or spoofed information. There is no security mechanism at Layer 2 that allows a switch to verify the source of MAC addresses, which is what makes it so vulnerable to spoofing. IP and MAC address spoofing can be mitigated by implementing IPSG.
+
+## 10.5.9 STP Attack
+
+Network attackers can manipulate the Spanning Tree Protocol (STP) to conduct an attack by spoofing the root bridge and changing the topology of a network. Attackers can make their hosts appear as root bridges; and therefore, capture all traffic for the immediate switched domain.
+
+To conduct an STP manipulation attack, the attacking host broadcasts STP bridge protocol data units (BPDUs) containing configuration and topology changes that will force spanning-tree recalculations, as shown in the figure. The BPDUs sent by the attacking host announce a lower bridge priority in an attempt to be elected as the root bridge.
+
+Note: These issues can occur when someone adds an Ethernet switch to the network without any malicious intent.
+
+![STPAttack](imgs/STPAttack.png)
+
+If successful, the attacking host becomes the root bridge, as shown in the figure, and can now capture a variety of frames that would otherwise not be accessible.
+
+![STPattack2](imgs/STPattack2.png)
+
+This ST attack is mitigated by implementing BPDU Guard on all access ports. BPDU Guard is discussed in more detail later in the course.
+
+## 10.5.10 CDP Reconnaissance
+The Cisco Discovery Protocol (CDP) is a proprietary Layer 2 link discovery protocol. It is enabled on all Cisco devices by default. CDP can automatically discover other CDP-enabled devices and help auto-configure their connection. Network administrators also use CDP to help configure and troubleshoot network devices.
+
+CDP information is sent out CDP-enabled ports in a periodic, unencrypted multicast. CP information includes the IP address of the device, IOS software version, platform, capabilities, and the native VLAN. The device receiving the CDP message updates its CDP database.
+
+CDP information is extremely useful in network troubleshooting. For example, CDP can be used to verify Layer 1 and 2 connectivity. If an administrator cannot ping a directly connected interface, but still receives CP information, then the problem is most likely related to the Layer 3 configuration.
+
+However, the information provided by CDP can also be used by a threat actor to discover network infrastructure vulnerabilities.
+
+In the figure, a sample Wireshark capture displays the contents of a CP packet. The attacker is able to identify the Cisco IOS software version used by the device. This allows the attacker to determine whether there were any security vulnerabilities specific to that particular version of IOS.
+
+![recon](imgs/recon.png)
+
+CDP broadcasts are sent unencrypted and unauthenticated. Therefore, an attacker could interfere with the network infrastructure by sending crafted CDP frames containing bogus device information to directly-connected Cisco devices.
+
+To mitigate the exploitation of CDP, limit the use of CP on devices or ports. For example, disable CP on edge ports that connect to untrusted devices.
+
+To disable CDP globally on a device, use the no cap run global configuration mode command. To enable CDP globally, use the cap run global configuration command.
+
+To disable CDP on a port, use the no cdp enable interface configuration command. To enable CDP on a port, use the cdp enable interface configuration command.
+
+Note: Link Layer Discovery Protocol (LLDP) is also vulnerable to reconnaissance attacks. Configure no Ildp run to disable LLDP globally. To disable LLDP on the interface, configure no lldp transmit and no lldp receive.
+
+
+
