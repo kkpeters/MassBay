@@ -259,13 +259,154 @@ Click Clients in the left menu to view more information about the clients connec
 ![ConfigWLANStep7](imgs/ConfigWLANStep7.png)
 
 
-
-
-
-
-
-
-
 # 13.3 Configure a WPA2 Enterprise WLAN on the WLC 
+
+## 13.3.2 SNMP and RADIUS
+
+In the figure, PC-A is running Simple Network Management Protocol (SNMP) and Remote Authentication Dial-In User Service (RADIUS) server software. SNMP is used to monitor the network. The network administrator wants the WLC to forward all SNMP log messages, called traps, to the SNMP server.
+
+In addition, for WLAN user authentication, the network administrator wants to use a RADIUS server for authentication, authorization, and accounting (AAA) services. Instead of entering a publicly known pre-shared key to authenticate, as they do with WPA2-PSK, users will enter their own username and password credentials. The credentials will be verified by the RADIUS server. This way, individual user access can be tracked and audited if necessary and user accounts can be added or modified from a central location. The RADIUS server is required for WLANs that are using WPA2 Enterprise authentication.
+
+Note: SNMP server and RADIUS server configuration is beyond the scope of this module.
+
+![SNMPandRADIUStopology](imgs/SNMPandRADIUStopology.png)
+
+## 13.3.3 Configure SNMP Server Information
+
+Click the MANAGEMENT tab to access a variety of management features. SNMP is listed at the top of the menu on the left. Click SNMP to expand the sub-menus, and then click Trap Receivers. Click New... to configure a new SNMP trap receiver, as shown in the figure.
+
+![ConfigSNMPServer](imgs/ConfigSNMPServer.png)
+
+Enter the SNMP Community name and the IP address (IPv4 or IPv6) for the SNMP server. Click Apply. The WLC will now forward SNMP log messages to the SNMP server.
+
+
+![ConfigSNMPServer2](imgs/ConfigSNMPServer2.png)
+
+## 13.3.4 Configure RADIUS Server Information
+In our example configuration, the network administrator wants to configure a WLAN using WPA2 Enterprise, as opposed to WPA2 Personal or WPA2 PSK. Authentication will be handled by the RADIUS server running on PC-A.
+
+To configure the WLC with the RADIUS server information, click the SECURITY tab > RADIUS > Authentication. No RADIUS servers are currently configured. Click New... to add PC-A as the RADIUS server.
+
+![ConfigureRADIUSServer](imgs/ConfigureRADIUSServer.png)
+
+Enter the IPv4 address for PC-A and the shared secret. This is the password used between the WLC and the RADIUS server. It is not for users. Click Apply, as shown in the figure.
+
+![ConfigureRADIUSServer2.png](imgs/ConfigureRADIUSServer2.png)
+
+After clicking Apply, the list of configured RADIUS Authentication Servers refreshes with the new server listed, as shown in the figure.
+
+![ConfigureRADIUSServer3](imgs/ConfigureRADIUSServer3.png)
+
+## 13.3.6 Topology with VLAN 5 Addressing
+
+Each WLAN configured on the WLC needs its own virtual interface. The WLC has five physical ports for data traffic. Each physical port can be configured to support multiple WLANs, each on its own virtual interface. Physical ports can also be aggregated to create high-bandwidth links.
+
+The network administrator has decided that the new WLAN will use interface VLAN 5 and network 192.168.5.0/24. R1 already has a subinterface configured and active for VLAN 5, as shown in the topology and **show ip interface brief** output.
+
+### Topology
+![VLAN5topology](imgs/VLAN5topology.png)
+```
+R1# show ip interface brief
+Interface           IP-Address      OK?         Method      Status      Protocol
+FastEthernet0/0     172.16.1.1      YES         manual      up          up
+FastEthernet0/1     unassigned      YES         unset       up          up
+FastEthernet0/1.1   192.168.200.1   YES         manual      up          up
+FastEthernet0/1.5   192.168.5.1     YES         manual      up          up
+(output omitted)
+R1#
+```
+
+## 13.3.7 Configure a New Interface
+
+VLAN interface configuration on the WLC includes the following steps:
+
+### 1. Create a new interface.
+
+To add a new interface, click CONTROLLER > Interfaces > New..., as shown in the figure.
+
+![newInterface1](imgs/newInterface1.png)
+
+### 2. Configure the VLAN name and ID.
+
+In the figure, the network administrator configures the interface name as vlan5 and the VLAN ID as 5. Clicking Apply will create the new interface.
+
+![newInterface2](imgs/newInterface2.png)
+
+
+### 3. Configure the port and interface address.
+
+On the Edit page for the interface, configure the physical port number. G1 in the topology is Port Number 1 on the WLC. Then configure the VLAN 5 interface addressing. In the figure, VLAN 5 is assigned IPv4 address 192.168.5.254/24. R1 is the default gateway at IPv4 address 192.168.5.1.
+
+![newInterface3](imgs/newInterface3.png)
+
+
+### 4. Configure the DHCP server address.
+
+In larger enterprises, WLCs will be configured to forward DHCP messages to a dedicated DHCP server. Scroll down the page to configure the primary DHCP server as IPv4 address 192.168.5.1, as shown in the figure. This is the default gateway router address. The router is configured with a DHCP pool for the WLAN network. As hosts join the WLAN that is associated with the VLAN 5 interface, they will receive addressing information from this pool.
+
+![newInterface4](imgs/newInterface4.png)
+
+
+
+### 5. Apply and Confirm.
+
+Scroll to the top and click Apply, as shown in the figure. Click OK for the warning message.
+
+![newInterface5](imgs/newInterface5.png)
+
+
+### 6. Verify Interfaces.
+
+Click Interfaces. The new vlan5 interface is now shown in the list of interfaces with its IPv4 address, as shown in the figure.
+
+![newInterface6](imgs/newInterface6.png)
+
+## 13.3.9 Configure a DHCP Scope
+
+DHCP scope configuration includes the following steps:
+
+### 1. Create a new DHCP scope.
+
+A DHCP scope is very similar to a DHCP pool on a router. It can include a variety of information including a pool of addresses to assign to DHCP clients, DNS server information, lease times, and more. To configure a new DHCP scope, click Internal DHCP Server > DHCP Scope > New..., as shown in the figure.
+
+![DHCPScope1](imgs/DHCPScope1.png)
+
+### 2. Name the DHCP scope.
+
+On the next screen, name the scope. Because this scope will apply to the wireless management network, the network administrator uses Wireless_Management as the Scope Name and clicks Apply.
+
+![DHCPScope2](imgs/DHCPScope2.png)
+
+### 3. Verify the new DHCP scope.
+
+You are returned to the DHCP Scopes page and can verify the scope is ready to be configured. Click the new Scope Name to configure the DHCP scope.
+
+![DHCPScope3](imgs/DHCPScope3.png)
+
+
+### 4. Configure and enable the new DHCP scope.
+
+On the Edit screen for the Wireless_Management scope, configure a pool of addresses for the 192.168.200.0/24 network starting at .240 and ending at .249. The network address and subnet mask are configured. The default router IPv4 address is configured, which is the subinterface for R1 at 192.168.200.1. For this example, the rest of the scope is left unchanged. The network administrator selects Enabled from the Status drop down and clicks Apply.
+
+![DHCPScope4](imgs/DHCPScope4.png)
+
+
+
+### 5. Verify the enable DHCP scope
+
+The network administrator is returned to the DHCP Scopes page and can verify the scope is ready to be allocated to a new WLAN.
+![DHCPScope5](imgs/DHCPScope5.png)
+
+## 13.3.11 Configure a WPA2 Enterprise WLAN
+By default, all newly created WLANs on the WLC will use WPA2 with Advanced Encryption System (AES). 802.1X is the default key management protocol used to communicate with the RADIUS server. Because the network administrator already configured the WLC with the IPv4 address of the RADIUS server running on PC-A, the only configuration left to do is to create a new WLAN to use interface vlan5.
+
+Configuring a new WLAN on the WLC includes the following steps:
+
+
+
+
+
+
+
 
 # 13.4 Troubleshoot WLAN Issues 
