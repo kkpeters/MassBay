@@ -402,11 +402,130 @@ By default, all newly created WLANs on the WLC will use WPA2 with Advanced Encry
 
 Configuring a new WLAN on the WLC includes the following steps:
 
+### 1. Create a new WLAN.
+
+Click the WLANs tab and then Go to create a new WLAN, as shown in the figure.
+
+![WPA2Enterprise1](imgs/WPA2Enterprise1.png)
+
+
+### 2. Configure the WLAN name and SSID.
+
+Fill in the profile name and SSID. In order to be consistent with the VLAN that was previously configured, choose an ID of 5. However, any available value can be used. Click Apply to create the new WLAN, as shown in the figure.
+![WPA2Enterprise2](imgs/WPA2Enterprise2.png)
+
+
+### 3. Enable the WLAN for VLAN 5.
+
+The WLAN is created but it still needs to be enabled and associated with the correct VLAN interface. Change the status to Enabled and choose vlan5 from the Interface/Interface Group(G) dropdown list. Click Apply and click OK to accept the popup message, as shown in the figure.
+![WPA2Enterprise3](imgs/WPA2Enterprise3.png)
 
 
 
+### 4. Verify AES and 802.1X defaults.
+
+Click the Security tab to view the default security configuration for the new WLAN. The WLAN will use WPA2 security with AES encryption. Authentication traffic is handled by 802.1X between the WLC and the RADIUS server.
+![WPA2Enterprise4](imgs/WPA2Enterprise4.png)
+
+
+
+### 5. Configure the RADIUS server.
+
+We now need to select the RADIUS server that will be used to authenticate users for this WLAN. Click the AAA Servers tab. In the dropdown box select the RADIUS server that was configured on the WLC previously. Apply your changes.
+![WPA2Enterprise5](imgs/WPA2Enterprise5.png)
+
+
+
+### 6. Verify that the new WLAN is available.
+
+To verify the new WLAN is listed and enabled, click Back or the WLANs submenu on the left. Both the Wireless_LAN WLAN and the CompanyName WLAN are listed. In the figure, notice that both are enabled. Wireless_LAN is using WPA2 with PSK authentication. CompanyName is using WPA2 security with 802.1X authentication.
+![WPA2Enterprise6](imgs/WPA2Enterprise6.png)
 
 
 
 
 # 13.4 Troubleshoot WLAN Issues 
+
+## 13.4.1 Troubleshooting Approaches
+
+In the previous topics, you learned about WLAN configuration. Here we will discuss troubleshooting WLAN issues.
+
+Network problems can be simple or complex, and can result from a combination of hardware, software, and connectivity issues. Technicians must be able to analyze the problem and determine the cause of the error before they can resolve the network issue. This process is called troubleshooting.
+
+Troubleshooting any sort of network problem should follow a systematic approach. A common and efficient troubleshooting methodology is based on the scientific method and can be broken into the six main steps shown in the table.
+
+| Step | Title | Description |
+|---|---|---|
+| | | The first step in the troubleshooting process is to identify the problem. While tools can be |
+| 1 | Identify the Problem | used in this step, a conversation with the user is often very helpful. |
+| | | After you have talked to the user and identified the problem, you can try and establish a |
+| 2 | Establish a Theory of Probable Causes | theory of probable causes. This step often yields more than a few probable causes to the problem. |
+| | | Based on the probable causes, test your theories to determine which one is the cause of |
+| 3 | Test the Theory to Determine Cause | the problem. A technician will often apply a quick procedure to test and see if it solves the problem. If a quick procedure does not correct the problem, you might need to research the problem further to establish the exact cause. |
+| | | After you have determined the exact cause of the problem, establish a plan of action to |
+| 4 | Establish a Plan of Action to Resolve the Problem and Implement the Solution | resolve the problem and implement the solution. |
+| | | After you have corrected the problem, verify full functionality and, if applicable, implement |
+| 5 | Verify Full System Functionality and Implement Preventive Measures | preventive measures. |
+| | | In the final step of the troubleshooting process, document your findings, actions, and |
+| 6 | Document Findings, Actions, and Outcomes | outcomes. This is very important for future reference. |
+
+To assess the problem, determine how many devices on the network are experiencing the problem. If there is a problem with one device on the network, start the troubleshooting process at that device. If there is a problem with all devices on the network, start the troubleshooting process at the device where all other devices are connected. You should develop a logical and consistent method for diagnosing network problems by eliminating one problem at a time.
+
+## 13.4.2 Wireless Client Not Connecting
+When troubleshooting a WLAN, a process of elimination is recommended.
+
+In the figure, a wireless client is not connecting to the WLAN.
+
+![WirelessClientNotConnecting](imgs/WirelessClientNotConnecting.png)
+
+If there is no connectivity, check the following:
+
+* Confirm the network configuration on the PC using the ipconfig command. Verify that the PC has received an IP address via DHCP or is configured with a static IP address.
+* Confirm that the device can connect to the wired network. Connect the device to the wired LAN and ping a known IP address.
+* If necessary, reload drivers as appropriate for the client. It may be necessary to try a different wireless NIC.
+* If the wireless NIC of the client is working, check the security mode and encryption settings on the client. If the security settings do not match, the client cannot gain access to the WLAN.
+
+If the PC is operational but the wireless connection is performing poorly, check the following:
+
+* How far is the PC from an AP? Is the PC out of the planned coverage area (BSA)?
+* Check the channel settings on the wireless client. The client software should detect the appropriate channel as long as the SSID is correct.
+* Check for the presence of other devices in the area that may be interfering with the 2.4 GHz band. Examples of other devices are cordless phones, baby monitors, microwave ovens, wireless security systems, and potentially rogue APs. Data from these devices can cause interference in the WLAN and intermittent connection problems between a wireless client and AP.
+
+Next, ensure that all the devices are actually in place. Consider a possible physical security issue. Is there power to all devices and are they powered on?
+
+Finally, inspect links between cabled devices looking for bad connectors or damaged or missing cables. If the physical plant is in place, verify the wired LAN by pinging devices, including the AP. If connectivity still fails at this point, perhaps something is wrong with the AP or its configuration.
+
+When the user PC is eliminated as the source of the problem, and the physical status of devices is confirmed, begin investigating the performance of the AP. Check the power status of the AP.
+
+## 13.4.3 Troubleshooting When the Network Is Slow
+
+To optimize and increase the bandwidth of 802.11 dual-band routers and APs, either:
+
+* **Upgrade your wireless clients** - Older 802.11b, 802.11g, and even 802.11n devices can slow the entire WLAN. For the best performance, all wireless devices should support the same highest acceptable standard. Although 802.11ax was released in 2019, 802.11ac is most likely that highest standard that enterprises can currently enforce.
+* **Split the traffic** - The easiest way to improve wireless performance is to split the wireless traffic between the 802.11n 2.4 GHz band and the 5 GHz band. Therefore, 802.11n (or better) can use the two bands as two separate wireless networks to help manage the traffic. For example, use the 2.4 GHz network for basic internet tasks, such as web browsing, email, and downloads, and use the 5 GHz band for streaming multimedia, as shown in the figure.
+
+![NetworkIsSlow](imgs/NetworkIsSlow.png)
+
+There are several reasons for using a split-the-traffic approach:
+* The 2.4 GHz band may be suitable for basic Internet traffic that is not time-sensitive.
+* The bandwidth may still be shared with other nearby WLANs.
+* The 5 GHz band is much less crowded than the 2.4 GHz band; ideal for streaming multimedia.
+* The 5 GHz band has more channels; therefore, the channel chosen is likely interference-free.
+
+By default, dual-band routers and APs use the same network name on both the 2.4 GHz band and the 5 GHz band. The simplest way to segment traffic is to rename one of the wireless networks. With a separate, descriptive name, it is easier to connect to the right network.
+
+To improve the range of a wireless network, ensure the wireless router or AP location is free of obstructions, such as furniture, fixtures, and tall appliances. These block the signal, which shortens the range of the WLAN. If this still does not solve the problem, then a Wi-Fi Range Extender or deploying the Powerline wireless technology may be used.
+
+## 13.4.4 Updating Firmware
+Most wireless routers and APs offer upgradable firmware. Firmware releases may contain fixes for common problems reported by customers as well as security vulnerabilities. You should periodically check the router or AP for updated firmware. In the figure, the network administrator is verifying that the firmware is up to date on a Cisco Meraki AP.
+
+![UpdatingFirmware](imgs/UpdatingFirmware.png)
+
+On a WLC, there will most likely be the ability to upgrade the firmware on all APs that the WLC controls. In the next figure, the network administrator is downloading the firmware image that will be used to upgrade all the APs.
+
+![UpdatingFirmware2](imgs/UpdatingFirmware2.png)
+On a Cisco 3504 Wireless Controller, Click the WIRELESS tab > Access Points from the left menu > Global Configuration submenu. Then scroll to the bottom of the page for the AP Image Pre-download section.
+
+Users will be disconnected from the WLAN and the internet until the upgrade finishes. The wireless router may need to reboot several times before normal network operations are restored.
+
+
