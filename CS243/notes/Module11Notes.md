@@ -479,8 +479,254 @@ changed from the default VLAN 1 to an unused VLAN 999.
 
 # Mitigate DHCP Attacks 
 
+## 11.3.1 DHCP Attack Review
 
+The goal of a DHCP starvation attack is to create a Denial of Service (DoS) for connecting clients. DHCP starvation attacks can be effectively mitigated by using port security because Gobbler uses a unique source MAC address for each DHCP request sent.
+
+However, mitigating DHCP spoofing attacks requires more protection. Gobbler could be configured to use the actual interface MAC address as the source Ethernet address, but specify a different Ethernet address in the DHCP payload. This would render port security ineffective because the source MAC address would be legitimate.
+
+DHCP spoofing attacks can be mitigated by using DHCP snooping on trusted ports.
+
+## 11.3.2 DHCP Snooping
+
+DHCP snooping does not rely on source MAC addresses. Instead, DHCP snooping determines whether DHCP messages are from an administratively configured trusted or untrusted source. It then filters DHCP messages and rate-limits DHCP traffic from untrusted sources.
+
+Devices under your administrative control, such as switches, routers, and servers, are trusted sources. Any device beyond the firewall or outside your network is an untrusted source. In addition, all access ports are generally treated as untrusted sources. The figure shows an example of trusted and untrusted ports.
+
+![DHCPsnooping](imgs/DHCPsnooping.png)
+
+Notice that the rogue DHCP server would be on an untrusted port after enabling DHCP snooping. All interfaces are treated as untrusted by default. Trusted interfaces are typically trunk links and ports directly connected to a legitimate DHCP server. These interfaces must be explicitly configured as trusted.
+
+A DHCP table is built that includes the source MAC address of a device on an untrusted port and the IP address assigned by the DHCP server to that device. The MAC address and IP address are bound together. Therefore, this table is called the DHCP snooping binding table.
+
+## 11.3.3 Steps to Implement DHCP Snooping
+
+Use the following steps to enable DHCP snooping:
+
+Step 1. Enable DHCP snooping by using the `ip dhcp snooping` global configuration command.
+
+Step 2. On trusted ports, use the `ip dhcp snooping trust` interface configuration command.
+
+Step 3. Limit the number of DHCP discovery messages that can be received per second on untrusted ports by using the `ip dhcp snooping limit rate` interface configuration command.
+
+Step 4. Enable DHCP snooping by VLAN, or by a range of VLANs, by using the `ip dhcp snooping vlan` global configuration command.
+
+## 11.3.4 DHCP Snooping Configuration Example
+
+The reference topology for this DHCP snooping example is shown in the figure. Notice that F0/5 is an untrusted port because it connects to a PC. F0/1 is a trusted port because it connects to the DHCP server.
+
+![DHCPsnoopingConfig](imgs/DHCPsnoopingConfig.png)
+
+The following is an example of how to configure DHCP snooping on S1. Notice how DHCP snooping is first enabled. Then the upstream interface to the DHCP server is explicitly trusted. Next, the range of FastEthernet ports from F0/5 to F0/24 are untrusted by default, so a rate limit is set to six packets per second. Finally, DHCP snooping is enabled on VLANS 5, 10, 50, 51, and 52.
+
+```
+S1(config)# ip dhcp snooping
+S1(config)# interface f0/1
+S1(config-if)# ip dhcp snooping trust
+S1(config-if)# exit
+S1(config)# interface range f0/5 - 24
+S1(config-if-range)# ip dhcp snooping limit rate 6
+S1(config-if-range)# exit
+S1(config)# ip dhcp snooping vlan 5,10,50-52
+S1(config)# end
+S1#
+```
+
+Use the show ip dhcp snooping privileged EXEC command to verify DHCP snooping and show ip dhcp snooping binding to view the clients that have received DHCP information, as shown in the example.
+
+Note: DHCP snooping is also required by Dynamic ARP Inspection (DAI), which is the next topic
+
+```
+S1# show ip dhcp snooping
+Switch DHCP snooping is enabled
+DHCP snooping is configured on following VLANs:
+5,10,50-52
+DHCP snooping is operational on following VLANs:
+none
+DHCP snooping is configured on the following L3 Interfaces:
+Insertion of option 82 is enabled
+circuit-id default format: vlan-mod-port
+remote-id: 0cd9.96d2.3f80 (MAC)
+Option 82 on untrusted port is not allowed
+Verification of hwaddr field is enabled
+Verification of giaddr field is enabled
+DHCP snooping trust/rate is configured on the following Interfaces:
+| Interface      | Trusted | Allow option | Rate limit (pps) |
+|----------------|---------|--------------|------------------|
+| FastEthernet0/1| yes     | yes          | unlimited        |
+Custom circuit-ids:
+| Interface      | Trusted | Allow option | Rate limit (pps) |
+|----------------|---------|--------------|------------------|
+| FastEthernet0/5| no      | no           | 6                |
+Custom circuit-ids:
+| Interface      | Trusted | Allow option | Rate limit (pps) |
+|----------------|---------|--------------|------------------|
+| FastEthernet0/6| no      | no           | 6                |
+Custom circuit-ids:
+S1# show ip dhcp snooping binding
+| MacAddress       | IPAddress      | Lease(sec) | Type           | VLAN Interface |
+|------------------|----------------|------------|----------------|----------------|
+| 00:03:47:B5:9F:AD| 192.168.10.11  | 193185     | dhcp-snooping 5| FastEthernet0/5|
+```
 
 # Mitigate ARP Attacks 
 
+## 11.4.1 Dynamic ARP Inspection
+
+In a typical ARP attack, a threat actor can send unsolicited ARP requests to other hosts on the subnet with the MAC Address of the threat actor and the IP address of the default gateway. To prevent ARP spoofing and the resulting ARP poisoning, a switch must ensure that only valid ARP Requests and Replies are relayed.
+
+Dynamic ARP inspection (DAI) requires DHCP snooping and helps prevent ARP attacks by:
+
+* Not relaying invalid or gratuitous ARP Requests out to other ports in the same VLAN.
+* Intercepting all ARP Requests and Replies on untrusted ports.
+* Verifying each intercepted packet for a valid IP-to-MAC binding.
+* Dropping and logging ARP Requests coming from invalid sources to prevent ARP poisoning.
+* Error-disabling the interface if the configured DAI number of ARP packets is exceeded.
+
+## 11.4.2 DAI Implementation Guidelines
+
+To mitigate the chances of ARP spoofing and ARP poisoning, follow these DAI implementation guidelines:
+
+* Enable DHCP snooping globally.
+* Enable DHCP snooping on selected VLANs.
+* Enable DAI on selected VLANs.
+* Configure trusted interfaces for DHCP snooping and ARP inspection.
+
+It is generally advisable to configure all access switch ports as untrusted and to configure all uplink ports that are connected to other switches as trusted.
+
+The sample topology in the figure identifies trusted and untrusted ports.
+
+![trustedUntrustedPorts](imgs/trustedUntrustedPorts.png)
+
+## 11.4.3 DAI Configuration Example
+
+In the previous topology, S1 is connecting two users on VLAN 10. DAI will be configured to mitigate against ARP spoofing and ARP poisoning attacks.
+
+As shown in the example, DHCP snooping is enabled because DAI requires the DHCP snooping binding table to operate. Next, DHCP snooping and ARP inspection are enabled for the PCs on VLAN10. The uplink port to the router is trusted, and therefore, is configured as trusted for DHCP snooping and ARP inspection.
+
+```
+S1(config)# ip dhcp snooping
+S1(config)# ip dhcp snooping vlan 10
+S1(config)# ip arp inspection vlan 10
+S1(config)# interface fa0/24
+S1(config-if)# ip dhcp snooping trust
+S1(config-if)# ip arp inspection trust
+```
+
+DAI can also be configured to check for both destination or source MAC and IP addresses:
+
+*   **Destination MAC** - Checks the destination MAC address in the Ethernet header against the target MAC address in ARP body.
+*   **Source MAC** - Checks the source MAC address in the Ethernet header against the sender MAC address in the ARP body.
+*   **IP address** - Checks the ARP body for invalid and unexpected IP addresses including addresses 0.0.0.0, 255.255.255.255, and all IP multicast addresses.
+
+The ip arp inspection validate `{[src-mac] [dst-mac] [ip]}` global configuration command is used to configure DAI to drop ARP packets when the IP addresses are invalid. It can be used when the MAC addresses in the body of the ARP packets do not match the addresses that are specified in the Ethernet header. Notice in the following example how only one command can be configured. Therefore, entering multiple ip arp inspection validate commands overwrites the previous command. To include more than one validation method, enter them on the same command line as shown and verified in the following output.
+
+```
+S1(config)# ip arp inspection validate ?
+dst-mac Validate destination MAC address
+ip Validate IP addresses
+src-mac Validate source MAC address
+S1(config)# ip arp inspection validate src-mac
+S1(config)# ip arp inspection validate dst-mac
+S1(config)# ip arp inspection validate ip
+S1(config)# do show run | include validate
+ip arp inspection validate ip
+S1(config)# ip arp inspection validate src-mac dst-mac ip
+S1(config)# do show run | include validate
+ip arp inspection validate src-mac dst-mac ip
+S1(config)#
+```
+
+
 # Mitigate STP Attacks 
+
+## 11.5.1 PortFast and BPDU Guard
+
+Recall that network attackers can manipulate the Spanning Tree Protocol (STP) to conduct an attack by spoofing the root bridge and changing the topology of a network. To mitigate Spanning Tree Protocol (STP) manipulation attacks, use PortFast and Bridge Protocol Data Unit (BPDU) Guard:
+
+PortFast - PortFast immediately brings an interface configured as an access port to the forwarding state from a blocking state, bypassing the listening and learning states. Apply to all end-user ports. PortFast should only be configured on ports attached to end devices.
+
+BPDU Guard - BPDU guard immediately error disables a port that receives a BPDU. Like PortFast, BPDU guard should only be configured on interfaces attached to end devices. In the figure, the access ports for S1 should be configured with PortFast and BPDU Guard.
+
+![PortfastAndBPDU](imgs/PortfastAndBPDU.png)
+
+## 11.5.2 Configure PortFast
+
+PortFast bypasses the STP listening and learning states to minimize the time that access ports must wait for STP to converge. If PortFast is enabled on a port connecting to another switch, there is a risk of creating a spanning-tree loop.
+
+PortFast can be enabled on an interface by using the spanning-tree portfast interface configuration command. Alternatively, PortFast can be configured globally on all access ports by using the spanning-tree portfast default global configuration command.
+
+To verify whether PortFast is enabled globally you can use either the show running-config | begin span command or the show spanning-tree summary command. To verify if PortFast is enabled an interface, use the show running-config interface type/number command, as shown in the following example. The show spanning-tree interface type/number detail command can also be used for verification.
+
+Notice that when PortFast is enabled, warning messages are displayed.
+
+```
+S1(config)# interface fa0/1
+S1(config-if)# switchport mode access
+S1(config-if)# spanning-tree portfast
+%Warning: portfast should only be enabled on ports connected to a single
+host. Connecting hubs, concentrators, switches, bridges, etc... to this
+interface when portfast is enabled, can cause temporary bridging loops.
+Use with CAUTION
+%Portfast has been configured on FastEthernet0/1 but will only
+have effect when the interface is in a non-trunking mode.
+S1(config-if)# exit
+S1(config)# spanning-tree portfast default
+%Warning: this command enables portfast by default on all interfaces. You
+should now disable portfast explicitly on switched ports leading to hubs,
+switches and bridges as they may create temporary bridging loops.
+S1(config)# exit
+S1# show running-config | begin span
+spanning-tree mode pvst
+spanning-tree portfast default
+spanning-tree extend system-id
+!
+interface FastEthernet0/1
+ switchport mode access
+ spanning-tree portfast
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+(output omitted)
+S1#
+```
+
+## 11.5.3 Configure BPDU Guard
+
+Even though PortFast is enabled, the interface will still listen for BPDUs. Unexpected BPDUs might be accidental, or part of an unauthorized attempt to add a switch to the network.
+
+If any BPDUs are received on a BPDU Guard enabled port, that port is put into error-disabled state. This means the port is shut down and must be manually re-enabled or automatically recovered through the `errdisable recovery cause bpduguard` global command.
+
+BPDU Guard can be enabled on a port by using the `spanning-tree bpduguard enable` interface configuration command. Alternatively, Use the `spanning-tree portfast bpduguard default` global configuration command to globally enable BPDU guard on all PortFast-enabled ports.
+
+To display information about the state of spanning tree, use the `show spanning-tree summary` command. In the example, PortFast default and BPDU Guard are both enabled as the default state for ports configured as access mode.
+
+Note: Always enable BPDU Guard on all PortFast-enabled ports.
+
+```
+S1(config)# interface fa0/1
+S1(config-if)# spanning-tree bpduguard enable
+S1(config-if)# exit
+S1(config)# spanning-tree portfast bpduguard default
+S1(config)# end
+S1# show spanning-tree summary
+Switch is in pvst mode
+Root bridge for: none
+Extended system ID is enabled
+Portfast Default is enabled
+PortFast BPDU Guard Default is enabled
+Portfast BPDU Filter Default is disabled
+Loopguard Default is disabled
+EtherChannel misconfig guard is enabled
+UplinkFast is disabled
+BackboneFast is disabled
+Configured Pathcost method used is short
+(output omitted)
+S1#
+```
